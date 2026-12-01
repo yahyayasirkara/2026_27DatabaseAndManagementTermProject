@@ -1,60 +1,109 @@
-import mysql.connector
-from flask import Blueprint, jsonify, request
-from app.repositories.misafir_repository import MisafirRepository
+from flask import Blueprint, jsonify
+from app.http_utils import json_al
+from app.security.decorators import role_required, mevcut_kullanici, PERSONEL_ROLLERI, YONETICI
+from app.services.misafir_service import MisafirService
 
 misafir_bp = Blueprint('misafir', __name__, url_prefix='/api/misafirler')
-repo = MisafirRepository()
+service = MisafirService()
+
 
 @misafir_bp.route('/', methods=['GET'])
+@role_required(*PERSONEL_ROLLERI)
 def misafirleri_getir():
-    tc = request.args.get('tc')
-    if tc:
-        misafir = repo.tc_ile_ara(tc)
-        if not misafir:
-            return jsonify({"hata": "Misafir bulunamadı"}), 404
-        return jsonify(misafir.to_dict()), 200
-    misafirler = repo.tumunu_getir()
-    return jsonify([m.to_dict() for m in misafirler]), 200
+    """Misafirleri listele (personel)
+    ---
+    tags: [Misafirler]
+    security: [{Bearer: []}]
+    responses:
+      200: {description: Misafir listesi}
+    """
+    return jsonify(service.listele()), 200
+
 
 @misafir_bp.route('/<int:misafir_id>', methods=['GET'])
+@role_required()
 def misafir_detay(misafir_id):
-    misafir = repo.id_ile_getir(misafir_id)
-    if not misafir:
-        return jsonify({"hata": "Misafir bulunamadı"}), 404
-    return jsonify(misafir.to_dict()), 200
+    """Misafir detayı (personel; misafir yalnızca kendi kaydını görür)
+    ---
+    tags: [Misafirler]
+    security: [{Bearer: []}]
+    parameters:
+      - {name: misafir_id, in: path, type: integer, required: true}
+    responses:
+      200: {description: Misafir}
+      403: {description: Başkasının kaydı}
+      404: {description: Bulunamadı}
+    """
+    return jsonify(service.getir(misafir_id, mevcut_kullanici())), 200
+
 
 @misafir_bp.route('/', methods=['POST'])
+@role_required(*PERSONEL_ROLLERI)
 def misafir_ekle():
-    veri = request.get_json()
-    try:
-        yeni_id = repo.ekle(
-            veri['ad'], veri['soyad'], veri['tc_pasaport_no'],
-            veri['telefon'], veri.get('eposta'), veri.get('dogum_tarihi')
-        )
-        return jsonify({"mesaj": "Misafir eklendi", "id": yeni_id}), 201
-    except mysql.connector.Error as err:
-        return jsonify({"hata": err.msg}), 400
+    """Misafir ekle (personel; hesapsız misafir kaydı)
+    ---
+    tags: [Misafirler]
+    security: [{Bearer: []}]
+    parameters:
+      - in: body
+        name: govde
+        required: true
+        schema:
+          type: object
+          required: [ad, soyad, tc_pasaport_no, telefon, eposta, dogum_tarihi]
+          properties:
+            ad: {type: string}
+            soyad: {type: string}
+            tc_pasaport_no: {type: string}
+            telefon: {type: string, example: "+90 555 123 45 67"}
+            eposta: {type: string}
+            dogum_tarihi: {type: string, example: "1990-01-31"}
+    responses:
+      201: {description: Eklendi}
+      409: {description: TC veya e-posta zaten kayıtlı}
+    """
+    return jsonify(service.ekle(json_al())), 201
+
 
 @misafir_bp.route('/<int:misafir_id>', methods=['PUT'])
+@role_required(*PERSONEL_ROLLERI)
 def misafir_guncelle(misafir_id):
-    veri = request.get_json()
-    try:
-        guncellendi = repo.guncelle(
-            misafir_id, veri['ad'], veri['soyad'], veri['tc_pasaport_no'],
-            veri['telefon'], veri.get('eposta'), veri.get('dogum_tarihi')
-        )
-        if not guncellendi:
-            return jsonify({"hata": "Misafir bulunamadı"}), 404
-        return jsonify({"mesaj": "Misafir güncellendi"}), 200
-    except mysql.connector.Error as err:
-        return jsonify({"hata": err.msg}), 400
+    """Misafiri güncelle (personel; gönderilmeyen alanlar korunur)
+    ---
+    tags: [Misafirler]
+    security: [{Bearer: []}]
+    parameters:
+      - {name: misafir_id, in: path, type: integer, required: true}
+      - in: body
+        name: govde
+        required: true
+        schema:
+          type: object
+          properties:
+            ad: {type: string}
+            soyad: {type: string}
+            tc_pasaport_no: {type: string}
+            telefon: {type: string}
+            eposta: {type: string}
+            dogum_tarihi: {type: string}
+    responses:
+      200: {description: Güncellendi}
+      404: {description: Bulunamadı}
+    """
+    return jsonify(service.guncelle(misafir_id, json_al())), 200
+
 
 @misafir_bp.route('/<int:misafir_id>', methods=['DELETE'])
+@role_required(YONETICI)
 def misafir_sil(misafir_id):
-    try:
-        silindi = repo.sil(misafir_id)
-        if not silindi:
-            return jsonify({"hata": "Misafir bulunamadı"}), 404
-        return jsonify({"mesaj": "Misafir silindi"}), 200
-    except mysql.connector.Error as err:
-        return jsonify({"hata": f"Misafir silinemedi: {err.msg}"}), 409
+    """Misafiri sil (yönetici)
+    ---
+    tags: [Misafirler]
+    security: [{Bearer: []}]
+    parameters:
+      - {name: misafir_id, in: path, type: integer, required: true}
+    responses:
+      200: {description: Silindi}
+      409: {description: Misafire bağlı rezervasyon var}
+    """
+    return jsonify(service.sil(misafir_id)), 200
