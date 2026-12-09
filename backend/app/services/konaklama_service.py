@@ -1,13 +1,34 @@
-import mysql.connector
 from app.database import get_db_connection
+from app.entities.base_entity import json_uyumlu
+from app.http_utils import tam_sayi, secenek
+from app.security.decorators import MISAFIR, YONETICI
 from app.security.exceptions import AppError
+
+ODEME_TURLERI = ("nakit", "kart")
+
+
+def _hazirla(satir):
+    return {k: json_uyumlu(v) for k, v in satir.items()}
 
 
 class KonaklamaService:
-    def _set_app_user(self, cursor, kullanici):
-        if kullanici and kullanici.get('kullanici_adi'):
-            cursor.execute("SET @app_user = %s", (kullanici['kullanici_adi'],))
+    # ---------- yardımcılar ----------
+    @staticmethod
+    def _personel_id(veri, kullanici, alan):
+        """İşlemi yapan personel: varsayılan olarak giriş yapan kullanıcının personel kaydı.
+        Başka personel adına işlem yalnızca yönetici yetkisiyle yapılabilir."""
+        talep = veri.get(alan)
+        kendi = kullanici.get("personel_id")
+        if talep is not None:
+            talep = tam_sayi(talep, alan, 1)
+            if kullanici.get("rol") != YONETICI and talep != kendi:
+                raise AppError("Başka bir personel adına işlem yapma yetkiniz yok.", 403)
+            return talep
+        if kendi is None:
+            raise AppError(f"Hesabınıza bağlı personel kaydı yok; '{alan}' alanıyla personel ID belirtin.", 400)
+        return kendi
 
+    # ---------- listeleme ----------
     def listele(self, sadece_aktif=False):
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
@@ -22,16 +43,8 @@ class KonaklamaService:
             """
             if sadece_aktif:
                 sorgu += " WHERE k.gercek_cikis_zamani IS NULL"
-            sorgu += " ORDER BY k.id DESC"
-            cursor.execute(sorgu)
-            satirlar = cursor.fetchall()
-            for s in satirlar:
-                for alan in ['gercek_giris_zamani', 'gercek_cikis_zamani', 'giris_tarihi', 'cikis_tarihi']:
-                    if s.get(alan):
-                        s[alan] = str(s[alan])
-                if s.get('toplam_tutar') is not None:
-                    s['toplam_tutar'] = float(s['toplam_tutar'])
-            return satirlar
+            cursor.execute(sorgu + " ORDER BY k.id DESC")
+            return [_hazirla(s) for s in cursor.fetchall()]
         finally:
             cursor.close()
             conn.close()
@@ -44,43 +57,68 @@ class KonaklamaService:
             k = cursor.fetchone()
             if not k:
                 raise AppError("Konaklama kaydı bulunamadı.", 404)
-            for alan in ['gercek_giris_zamani', 'gercek_cikis_zamani']:
-                if k.get(alan):
-                    k[alan] = str(k[alan])
-            if k.get('toplam_tutar') is not None:
-                k['toplam_tutar'] = float(k['toplam_tutar'])
-            return k
+            return _hazirla(k)
         finally:
             cursor.close()
             conn.close()
 
+    def gunluk_liste(self):
+        """Bugün giriş/çıkış yapacak misafirler (vw_bugun_giris_cikis görünümü)."""
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        try:
+            cursor.execute("SELECT * FROM vw_bugun_giris_cikis")
+            return [_hazirla(s) for s in cursor.fetchall()]
+        finally:
+            cursor.close()
+            conn.close()
+
+    def gecmis(self, kullanici, misafir_id=None):
+        """Bir misafirin konaklama geçmişi. Misafir yalnızca kendisini görür; personel misafir_id vermelidir."""
+        if kullanici.get("rol") == MISAFIR:
+            hedef = kullanici.get("misafir_id")
+            if hedef is None or (misafir_id is not None and misafir_id != hedef):
+                raise AppError("Yalnızca kendi konaklama geçmişinizi görüntüleyebilirsiniz.", 403)
+        else:
+            if misafir_id is None:
+                raise AppError("'misafir_id' sorgu parametresi zorunludur.", 400)
+            hedef = misafir_id
+
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        try:
+            cursor.execute("""
+                SELECT k.id, k.rezervasyon_id, k.gercek_giris_zamani, k.gercek_cikis_zamani, k.toplam_tutar,
+                       r.giris_tarihi, r.cikis_tarihi, r.kisi_sayisi, o.oda_numarasi, ot.tip_adi
+                FROM Konaklama k
+                JOIN Rezervasyon r ON r.id = k.rezervasyon_id
+                JOIN Oda o ON o.id = r.oda_id
+                JOIN OdaTipi ot ON ot.id = o.oda_tipi_id
+                WHERE r.misafir_id = %s
+                ORDER BY k.id DESC
+            """, (hedef,))
+            return [_hazirla(s) for s in cursor.fetchall()]
+        finally:
+            cursor.close()
+            conn.close()
+
+    # ---------- check-in / check-out ----------
     def checkin(self, veri, kullanici):
-        if not veri or not veri.get('rezervasyon_id'):
-            raise AppError("'rezervasyon_id' zorunludur.", 400)
-        personel_id = veri.get('giris_yapan_personel_id') or kullanici.get('personel_id')
-        if not personel_id:
-            raise AppError("Check-in yapan personel ID bulunamadı.", 400)
+        rezervasyon_id = tam_sayi(veri.get("rezervasyon_id"), "rezervasyon_id", 1)
+        personel_id = self._personel_id(veri, kullanici, "giris_yapan_personel_id")
 
         conn = get_db_connection()
         cursor = conn.cursor()
         try:
-            self._set_app_user(cursor, kullanici)
             cursor.execute(
                 "INSERT INTO Konaklama (rezervasyon_id, giris_yapan_personel_id) VALUES (%s, %s)",
-                (veri['rezervasyon_id'], personel_id)
-            )
+                (rezervasyon_id, personel_id))
             konaklama_id = cursor.lastrowid
             conn.commit()
             return {"mesaj": "Check-in işlemi başarıyla tamamlandı", "konaklama_id": konaklama_id}
-        except mysql.connector.Error as err:
+        except Exception:
             conn.rollback()
-            if err.errno == 45001:
-                raise AppError(err.msg, 409)
-            if err.errno == 45002:
-                raise AppError(err.msg, 400)
-            if err.errno == 1062:
-                raise AppError("Bu rezervasyon için zaten check-in yapılmış.", 409)
-            raise AppError(err.msg, 400)
+            raise
         finally:
             cursor.close()
             conn.close()
@@ -89,53 +127,43 @@ class KonaklamaService:
         conn = get_db_connection()
         cursor = conn.cursor()
         try:
-            sonuc = cursor.callproc('sp_tutar_hesapla', [konaklama_id, 0, 0, 0])
+            sonuc = cursor.callproc("sp_tutar_hesapla", [konaklama_id, 0, 0, 0])
             return {
                 "konaklama_id": konaklama_id,
                 "oda_ucreti": float(sonuc[1]),
                 "hizmet_ucreti": float(sonuc[2]),
                 "genel_toplam": float(sonuc[3]),
             }
-        except mysql.connector.Error as err:
-            if err.errno == 45002:
-                raise AppError(err.msg, 404)
-            raise AppError(err.msg, 400)
         finally:
             cursor.close()
             conn.close()
 
     def checkout(self, konaklama_id, veri, kullanici):
-        veri = veri or {}
-        personel_id = veri.get('cikis_yapan_personel_id') or kullanici.get('personel_id')
-        odeme_turu = veri.get('odeme_turu', 'kart')
-        if not personel_id:
-            raise AppError("Check-out yapan personel ID bulunamadı.", 400)
+        personel_id = self._personel_id(veri, kullanici, "cikis_yapan_personel_id")
+        odeme_turu = secenek(veri.get("odeme_turu", "kart"), "odeme_turu", ODEME_TURLERI)
 
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         try:
-            self._set_app_user(cursor, kullanici)
-            cursor.callproc('sp_checkout', [konaklama_id, personel_id, odeme_turu])
+            cursor.callproc("sp_checkout", [konaklama_id, personel_id, odeme_turu])
             ozet = {}
             for res in cursor.stored_results():
                 satir = res.fetchone()
                 if satir:
-                    ozet = {k: float(v) if hasattr(v, '__float__') and not isinstance(v, int) else v for k, v in satir.items()}
+                    ozet = _hazirla(satir)
             return {"mesaj": "Check-out işlemi tamamlandı", "ozet": ozet}
-        except mysql.connector.Error as err:
-            if err.errno == 45001:
-                raise AppError(err.msg, 409)
-            if err.errno == 45002:
-                raise AppError(err.msg, 400)
-            raise AppError(err.msg, 400)
         finally:
             cursor.close()
             conn.close()
 
+    # ---------- ek hizmetler ----------
     def hizmetleri_listele(self, konaklama_id):
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         try:
+            cursor.execute("SELECT id FROM Konaklama WHERE id = %s", (konaklama_id,))
+            if not cursor.fetchone():
+                raise AppError("Konaklama kaydı bulunamadı.", 404)
             cursor.execute("""
                 SELECT kh.*, eh.hizmet_adi
                 FROM KonaklamaHizmeti kh
@@ -143,57 +171,67 @@ class KonaklamaService:
                 WHERE kh.konaklama_id = %s
                 ORDER BY kh.id DESC
             """, (konaklama_id,))
-            satirlar = cursor.fetchall()
-            for s in satirlar:
-                s['birim_fiyat'] = float(s['birim_fiyat'])
-                s['tarih'] = str(s['tarih'])
-            return satirlar
+            return [_hazirla(s) for s in cursor.fetchall()]
         finally:
             cursor.close()
             conn.close()
 
     def hizmet_ekle(self, konaklama_id, veri):
-        if not veri or not veri.get('ek_hizmet_id'):
-            raise AppError("'ek_hizmet_id' zorunludur.", 400)
-        adet = int(veri.get('adet', 1))
-        if adet < 1:
-            raise AppError("Adet en az 1 olmalıdır.", 400)
+        """Birim fiyat HER ZAMAN EkHizmet tablosundan alınır; istemciden gelen 'birim_fiyat' yok sayılır."""
+        if veri.get("ek_hizmet_id") is None:
+            raise AppError("'ek_hizmet_id' alanı zorunludur.", 400)
+        ek_hizmet_id = tam_sayi(veri["ek_hizmet_id"], "ek_hizmet_id", 1)
+        adet = tam_sayi(veri.get("adet", 1), "adet", 1, 1000)
 
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         try:
-            cursor.execute("SELECT gercek_cikis_zamani FROM Konaklama WHERE id = %s", (konaklama_id,))
+            # Satırı kilitle: eşzamanlı check-out ile yarışmayı önler (sp_checkout da aynı satırı kilitler)
+            cursor.execute("SELECT gercek_cikis_zamani FROM Konaklama WHERE id = %s FOR UPDATE", (konaklama_id,))
             kon = cursor.fetchone()
             if not kon:
                 raise AppError("Konaklama kaydı bulunamadı.", 404)
-            if kon['gercek_cikis_zamani'] is not None:
+            if kon["gercek_cikis_zamani"] is not None:
                 raise AppError("Check-out yapılmış konaklamaya ek hizmet eklenemez.", 409)
 
-            cursor.execute("SELECT birim_fiyat FROM EkHizmet WHERE id = %s", (veri['ek_hizmet_id'],))
+            cursor.execute("SELECT birim_fiyat FROM EkHizmet WHERE id = %s", (ek_hizmet_id,))
             hizmet = cursor.fetchone()
             if not hizmet:
                 raise AppError("Ek hizmet bulunamadı.", 404)
 
-            birim_fiyat = veri.get('birim_fiyat', hizmet['birim_fiyat'])
             cursor.execute(
                 "INSERT INTO KonaklamaHizmeti (konaklama_id, ek_hizmet_id, adet, birim_fiyat) VALUES (%s, %s, %s, %s)",
-                (konaklama_id, veri['ek_hizmet_id'], adet, birim_fiyat)
-            )
+                (konaklama_id, ek_hizmet_id, adet, hizmet["birim_fiyat"]))
+            kalem_id = cursor.lastrowid
             conn.commit()
-            return {"mesaj": "Ek hizmet konaklamaya eklendi", "id": cursor.lastrowid}
+            return {"mesaj": "Ek hizmet konaklamaya eklendi", "id": kalem_id}
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             cursor.close()
             conn.close()
 
     def hizmet_sil(self, konaklama_id, kalem_id):
         conn = get_db_connection()
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         try:
+            cursor.execute("SELECT gercek_cikis_zamani FROM Konaklama WHERE id = %s FOR UPDATE", (konaklama_id,))
+            kon = cursor.fetchone()
+            if not kon:
+                raise AppError("Konaklama kaydı bulunamadı.", 404)
+            if kon["gercek_cikis_zamani"] is not None:
+                # Kapanmış konaklamada kalem silinirse toplam_tutar ile ödemeler tutarsızlaşır
+                raise AppError("Check-out yapılmış konaklamadan hizmet kalemi silinemez.", 409)
             cursor.execute("DELETE FROM KonaklamaHizmeti WHERE id = %s AND konaklama_id = %s", (kalem_id, konaklama_id))
+            silinen = cursor.rowcount
             conn.commit()
-            if cursor.rowcount == 0:
+            if silinen == 0:
                 raise AppError("Konaklama hizmet kalemi bulunamadı.", 404)
             return {"mesaj": "Hizmet kalemi silindi"}
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             cursor.close()
             conn.close()

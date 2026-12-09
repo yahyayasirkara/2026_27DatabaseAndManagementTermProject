@@ -1,5 +1,3 @@
-"""Swagger docstring'lerinden Postman Collection v2.1 üretir:  python tools/postman_uret.py ../docs/postman_collection.json
-Koleksiyondaki 'Giriş' isteği access_token değerini {{token}} değişkenine otomatik kaydeder."""
 import json
 import os
 import sys

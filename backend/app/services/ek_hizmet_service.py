@@ -1,5 +1,6 @@
-import mysql.connector
 from app.database import get_db_connection
+from app.entities.base_entity import json_uyumlu
+from app.http_utils import metin, ondalik
 from app.security.exceptions import AppError
 
 
@@ -9,10 +10,7 @@ class EkHizmetService:
         cursor = conn.cursor(dictionary=True)
         try:
             cursor.execute("SELECT * FROM EkHizmet ORDER BY id")
-            satirlar = cursor.fetchall()
-            for s in satirlar:
-                s['birim_fiyat'] = float(s['birim_fiyat'])
-            return satirlar
+            return [{k: json_uyumlu(v) for k, v in s.items()} for s in cursor.fetchall()]
         finally:
             cursor.close()
             conn.close()
@@ -25,48 +23,44 @@ class EkHizmetService:
             h = cursor.fetchone()
             if not h:
                 raise AppError("Ek hizmet bulunamadı.", 404)
-            h['birim_fiyat'] = float(h['birim_fiyat'])
-            return h
+            return {k: json_uyumlu(v) for k, v in h.items()}
         finally:
             cursor.close()
             conn.close()
 
     def ekle(self, veri):
-        if not veri or not veri.get('hizmet_adi') or veri.get('birim_fiyat') is None:
-            raise AppError("'hizmet_adi' ve 'birim_fiyat' alanları zorunludur.", 400)
+        for alan in ("hizmet_adi", "birim_fiyat"):
+            if veri.get(alan) is None:
+                raise AppError(f"'{alan}' alanı zorunludur.", 400)
+        ad = metin(veri["hizmet_adi"], "hizmet_adi", 100)
+        fiyat = ondalik(veri["birim_fiyat"], "birim_fiyat")
         conn = get_db_connection()
         cursor = conn.cursor()
         try:
-            cursor.execute(
-                "INSERT INTO EkHizmet (hizmet_adi, birim_fiyat) VALUES (%s, %s)",
-                (veri['hizmet_adi'], veri['birim_fiyat'])
-            )
+            cursor.execute("INSERT INTO EkHizmet (hizmet_adi, birim_fiyat) VALUES (%s, %s)", (ad, fiyat))
             conn.commit()
             return {"mesaj": "Ek hizmet eklendi", "id": cursor.lastrowid}
-        except mysql.connector.Error as err:
-            if err.errno == 1062:
-                raise AppError("Bu isimde bir ek hizmet zaten mevcut.", 409)
-            raise AppError(err.msg, 400)
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             cursor.close()
             conn.close()
 
     def guncelle(self, hizmet_id, veri):
-        if not veri or not veri.get('hizmet_adi') or veri.get('birim_fiyat') is None:
-            raise AppError("'hizmet_adi' ve 'birim_fiyat' alanları zorunludur.", 400)
+        mevcut = self.getir(hizmet_id)
+        ad = metin(veri.get("hizmet_adi", mevcut["hizmet_adi"]), "hizmet_adi", 100)
+        fiyat_ham = veri.get("birim_fiyat")
+        fiyat = ondalik(mevcut["birim_fiyat"] if fiyat_ham is None else fiyat_ham, "birim_fiyat")
         conn = get_db_connection()
         cursor = conn.cursor()
         try:
-            cursor.execute(
-                "UPDATE EkHizmet SET hizmet_adi = %s, birim_fiyat = %s WHERE id = %s",
-                (veri['hizmet_adi'], veri['birim_fiyat'], hizmet_id)
-            )
+            cursor.execute("UPDATE EkHizmet SET hizmet_adi = %s, birim_fiyat = %s WHERE id = %s", (ad, fiyat, hizmet_id))
             conn.commit()
-            if cursor.rowcount == 0:
-                raise AppError("Ek hizmet bulunamadı.", 404)
-            return {"mesaj": "Ek hizmet güncellendi"}
-        except mysql.connector.Error as err:
-            raise AppError(err.msg, 400)
+            return {"mesaj": "Ek hizmet güncellendi (mevcut konaklamalardaki birim fiyatlar değişmez)"}
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             cursor.close()
             conn.close()
@@ -76,12 +70,14 @@ class EkHizmetService:
         cursor = conn.cursor()
         try:
             cursor.execute("DELETE FROM EkHizmet WHERE id = %s", (hizmet_id,))
+            silinen = cursor.rowcount
             conn.commit()
-            if cursor.rowcount == 0:
+            if silinen == 0:
                 raise AppError("Ek hizmet bulunamadı.", 404)
             return {"mesaj": "Ek hizmet silindi"}
-        except mysql.connector.Error as err:
-            raise AppError(f"Silinemedi (kullanımda olabilir): {err.msg}", 409)
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             cursor.close()
             conn.close()
