@@ -20,6 +20,10 @@ def mevcut_kullanici():
     }
 
 
+def personel_mi(kullanici):
+    return kullanici.get("rol") in PERSONEL_ROLLERI
+
+
 def role_required(*izinli_roller):
     def decorator(fn):
         @wraps(fn)
