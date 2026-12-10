@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Otel Rezervasyon Sistemi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🏨 Otel Rezervasyon Sistemi</h1>
+    <div id="kullanici-bilgi" hidden>
+      <span id="kullanici-ad"></span>
+      <button id="cikis-btn">Çıkış</button>
+    </div>
+  </header>
+
+  <p id="mesaj"></p>
+
+  <main>
+    <!-- GİRİŞ / KAYIT -->
+    <section id="giris-alani">
+      <h2>Giriş Yap</h2>
+      <form id="giris-form">
+        <input id="kullanici_adi" placeholder="Kullanıcı adı" required>
+        <input id="sifre" type="password" placeholder="Şifre" required>
+        <button>Giriş</button>
+      </form>
+      <details>
+        <summary>Misafir olarak kayıt ol</summary>
+        <form id="kayit-form">
+          <input name="kullanici_adi" placeholder="Kullanıcı adı" required>
+          <input name="sifre" type="password" placeholder="Şifre (en az 8, harf+rakam)" required>
+          <input name="ad" placeholder="Ad" required>
+          <input name="soyad" placeholder="Soyad" required>
+          <input name="tc_pasaport_no" placeholder="TC / Pasaport no" required>
+          <input name="telefon" placeholder="Telefon (+90 555 123 45 67)" required>
+          <input name="eposta" type="email" placeholder="E-posta" required>
+          <input name="dogum_tarihi" type="date" required>
+          <button>Kayıt Ol</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- UYGULAMA -->
+    <section id="uygulama" hidden>
+      <nav id="sekmeler"></nav>
+
+      <div id="sekme-musait" class="sekme">
+        <h2>Müsait Odalar</h2>
+        <form id="arama-form">
+          <label>Giriş <input type="date" id="giris_tarihi" required></label>
+          <label>Çıkış <input type="date" id="cikis_tarihi" required></label>
+          <label>Kişi <input type="number" id="kisi_sayisi" value="1" min="1" max="20"></label>
+          <label id="misafir-kutu" hidden>Misafir ID <input type="number" id="misafir_id" min="1"></label>
+          <button>Ara</button>
+        </form>
+        <div id="musait-liste"></div>
+      </div>
+
+      <div id="sekme-rezervasyon" class="sekme" hidden>
+        <h2>Rezervasyonlar</h2>
+        <div id="rezervasyon-liste"></div>
+      </div>
+
+      <div id="sekme-oda" class="sekme" hidden>
+        <h2>Odalar</h2>
+        <div id="oda-liste"></div>
+      </div>
+
+      <div id="sekme-konaklama" class="sekme" hidden>
+        <h2>Aktif Konaklamalar</h2>
+        <form id="checkin-form">
+          <input type="number" id="checkin_rezervasyon_id" placeholder="Rezervasyon ID" required>
+          <button>Check-in Yap</button>
+        </form>
+        <div id="konaklama-liste"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -116,19 +116,19 @@ INSERT INTO Personel (id, ad, soyad, gorev, ise_giris_tarihi) VALUES
 (6, 'Zeynep', 'Arslan', 'kat görevlisi', '2024-01-08');
 
 INSERT INTO Kullanici (kullanici_adi, sifre_hash, rol, misafir_id, personel_id) VALUES
-('admin', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'yönetici', NULL, 1),
-('resepsiyon1', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'resepsiyon', NULL, 2),
-('resepsiyon2', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'resepsiyon', NULL, 3),
-('serkan.simsek', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 1, NULL),
-('furkan.kara', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 2, NULL),
-('deniz.aksoy', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 3, NULL),
-('mustafa.cetin', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 4, NULL),
-('elif.aydin', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 5, NULL),
-('furkan.kaya', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 6, NULL),
-('ali.aydin', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 7, NULL),
-('burak.dogan', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 8, NULL),
-('selin.polat', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 9, NULL),
-('busra.erdogan', 'pbkdf2:sha256:1000000$ZiyUkO5bNuA8Lwuq$9a0399b4f66fcf9ea0b6bde1fc2f5adc8ebcfec14dba3c35342f138a8e164dce', 'misafir', 10, NULL);
+('admin', 'pbkdf2:sha256:1000000$ecAbdX8pCLmMSxUJ$85e55340f8f636565393e20e35465546461e984ba82c9ceedc7b137145942758', 'yönetici', NULL, 1),
+('resepsiyon1', 'pbkdf2:sha256:1000000$dxnD7WVDf9vL62zk$5d4574474b3fb28b489cdf2774e4491832429ac63e510195d15f05e3a9628d78', 'resepsiyon', NULL, 2),
+('resepsiyon2', 'pbkdf2:sha256:1000000$rh6Pvk8a3O0Jiskb$2d0e45deab15feb009911eb4b7cce7989794cd68a1034052595b3f9f8c076f26', 'resepsiyon', NULL, 3),
+('serkan.simsek', 'pbkdf2:sha256:1000000$KfyCsJqimC6KaJDj$3e528a10f8a33270a79d55288351cf83986ddb2a9436e7f24fc15c69e6086265', 'misafir', 1, NULL),
+('furkan.kara', 'pbkdf2:sha256:1000000$tZqw1RkYISgCi9JU$6159261a9b499fb9f3ad30e0bf71866b86c2e4296db47c5cb802871ffc6c64df', 'misafir', 2, NULL),
+('deniz.aksoy', 'pbkdf2:sha256:1000000$aoe9SB4UMD2hIHg0$b84a10c188a85a827865477fd921b7b434811724be3e5a81470b7e542625c328', 'misafir', 3, NULL),
+('mustafa.cetin', 'pbkdf2:sha256:1000000$uOxPiLCgEUBXmOJd$bb8d79cb7a9b06058386f66c79d191ba7f37f96aa0d2aba3b334a2f903998114', 'misafir', 4, NULL),
+('elif.aydin', 'pbkdf2:sha256:1000000$fZM4gftJA7nGtkMP$9d244675fbd9ddf4c6e04bbbeaaac7abba39dbfefc9ef58cbc38c9da283016c5', 'misafir', 5, NULL),
+('furkan.kaya', 'pbkdf2:sha256:1000000$TgqqyPrMyCJ9hqnB$3cdef7a2341c21b1b70473d04e75a6b5ea0a2ed2d8ba4b67e4d0521b24a0b687', 'misafir', 6, NULL),
+('ali.aydin', 'pbkdf2:sha256:1000000$DOdqTGAC7i9ZrsJu$4126424d91d9a937b0779baef491e769cb930b03a9a0e200513d6228389de85c', 'misafir', 7, NULL),
+('burak.dogan', 'pbkdf2:sha256:1000000$1GkmXkteavJNws6T$91386b878eabbe882e467a9e171e645b54e8d91c541e873a3844d44378729ca7', 'misafir', 8, NULL),
+('selin.polat', 'pbkdf2:sha256:1000000$6AQBkI4NtrmW9klO$dde8cb841a84814397ad02ba3ff8395ca355d03ab06f9b2c167b6b60f4c96cd0', 'misafir', 9, NULL),
+('busra.erdogan', 'pbkdf2:sha256:1000000$p6R7syCwil8DaeOq$4cf43de9b124b3b4d7c278fd9ca6263433b5d4c82fb40f7c406fc8df4d68454e', 'misafir', 10, NULL);
 
 INSERT INTO EkHizmet (id, hizmet_adi, birim_fiyat) VALUES
 (1, 'Kahvaltı', 250.00),
@@ -748,3 +748,8 @@ INSERT INTO KonaklamaHizmeti (konaklama_id, ek_hizmet_id, adet, birim_fiyat, tar
 (91, 1, 3, 250.00, DATE_SUB(NOW(), INTERVAL 2 DAY)),
 (91, 2, 1, 800.00, DATE_SUB(NOW(), INTERVAL 1 DAY)),
 (91, 4, 2, 350.00, DATE_SUB(NOW(), INTERVAL 1 DAY));
+
+-- Seed sonrası oda durumlarını sabitle
+-- (temizlik trigger'ları seed sırasında odaları 'boş'a çekmiş olabilir)
+UPDATE Oda SET durum = 'bakımda' WHERE id = 5;
+UPDATE Oda SET durum = 'temizlikte' WHERE id = 10;

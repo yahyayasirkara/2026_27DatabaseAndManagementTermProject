@@ -4,13 +4,20 @@ COLLATE utf8mb4_unicode_ci;
 
 USE Otel_DB;
 
-DROP TABLE IF EXISTS OdaTipi;
+-- Şema yeniden çalıştırılabilir: tüm tablolar (ve dolayısıyla trigger'ları) bağımlılık sırasına göre silinir.
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS IslemLog, TemizlikKaydi, Odeme, KonaklamaHizmeti, EkHizmet, Konaklama,
+                     Rezervasyon, Kullanici, Personel, Misafir, SezonFiyati, Oda, OdaTipi;
+SET FOREIGN_KEY_CHECKS = 1;
+
 CREATE TABLE OdaTipi (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tip_adi VARCHAR(50) NOT NULL UNIQUE,
     kapasite INT NOT NULL,
     aciklama TEXT,
-    temel_fiyat DECIMAL(10, 2) NOT NULL
+    temel_fiyat DECIMAL(10, 2) NOT NULL,
+    CONSTRAINT chk_oda_tipi_kapasite CHECK (kapasite > 0),
+    CONSTRAINT chk_oda_tipi_fiyat CHECK (temel_fiyat >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Oda (
@@ -29,7 +36,8 @@ CREATE TABLE SezonFiyati (
     bitis_tarihi DATE NOT NULL,
     gecelik_fiyat DECIMAL(10, 2) NOT NULL,
     CONSTRAINT fk_sezon_oda_tipi FOREIGN KEY (oda_tipi_id) REFERENCES OdaTipi(id) ON DELETE CASCADE,
-    CONSTRAINT chk_sezon_tarih CHECK (bitis_tarihi >= baslangic_tarihi)
+    CONSTRAINT chk_sezon_tarih CHECK (bitis_tarihi >= baslangic_tarihi),
+    CONSTRAINT chk_sezon_fiyat CHECK (gecelik_fiyat >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Misafir (
@@ -72,7 +80,8 @@ CREATE TABLE Rezervasyon (
     olusturma_tarihi DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_rezervasyon_misafir FOREIGN KEY (misafir_id) REFERENCES Misafir(id) ON DELETE RESTRICT,
     CONSTRAINT fk_rezervasyon_oda FOREIGN KEY (oda_id) REFERENCES Oda(id) ON DELETE RESTRICT,
-    CONSTRAINT chk_rezervasyon_tarih CHECK (cikis_tarihi > giris_tarihi)
+    CONSTRAINT chk_rezervasyon_tarih CHECK (cikis_tarihi > giris_tarihi),
+    CONSTRAINT chk_rezervasyon_kisi CHECK (kisi_sayisi > 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Konaklama (
@@ -85,13 +94,15 @@ CREATE TABLE Konaklama (
     toplam_tutar DECIMAL(10, 2) DEFAULT 0.00,
     CONSTRAINT fk_konaklama_rezervasyon FOREIGN KEY (rezervasyon_id) REFERENCES Rezervasyon(id) ON DELETE RESTRICT,
     CONSTRAINT fk_konaklama_giris_personel FOREIGN KEY (giris_yapan_personel_id) REFERENCES Personel(id) ON DELETE RESTRICT,
-    CONSTRAINT fk_konaklama_cikis_personel FOREIGN KEY (cikis_yapan_personel_id) REFERENCES Personel(id) ON DELETE RESTRICT
+    CONSTRAINT fk_konaklama_cikis_personel FOREIGN KEY (cikis_yapan_personel_id) REFERENCES Personel(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_konaklama_zaman CHECK (gercek_cikis_zamani IS NULL OR gercek_cikis_zamani >= gercek_giris_zamani)
 ) ENGINE=InnoDB;
 
 CREATE TABLE EkHizmet (
     id INT AUTO_INCREMENT PRIMARY KEY,
     hizmet_adi VARCHAR(100) NOT NULL UNIQUE,
-    birim_fiyat DECIMAL(10, 2) NOT NULL
+    birim_fiyat DECIMAL(10, 2) NOT NULL,
+    CONSTRAINT chk_ek_hizmet_fiyat CHECK (birim_fiyat >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE KonaklamaHizmeti (
@@ -102,7 +113,9 @@ CREATE TABLE KonaklamaHizmeti (
     birim_fiyat DECIMAL(10, 2) NOT NULL,
     tarih DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_kh_konaklama FOREIGN KEY (konaklama_id) REFERENCES Konaklama(id) ON DELETE CASCADE,
-    CONSTRAINT fk_kh_ek_hizmet FOREIGN KEY (ek_hizmet_id) REFERENCES EkHizmet(id) ON DELETE RESTRICT
+    CONSTRAINT fk_kh_ek_hizmet FOREIGN KEY (ek_hizmet_id) REFERENCES EkHizmet(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_kh_adet CHECK (adet > 0),
+    CONSTRAINT chk_kh_fiyat CHECK (birim_fiyat >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Odeme (
@@ -111,7 +124,8 @@ CREATE TABLE Odeme (
     tutar DECIMAL(10, 2) NOT NULL,
     odeme_turu ENUM('nakit', 'kart') NOT NULL,
     tarih DATETIME DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_odeme_konaklama FOREIGN KEY (konaklama_id) REFERENCES Konaklama(id) ON DELETE RESTRICT
+    CONSTRAINT fk_odeme_konaklama FOREIGN KEY (konaklama_id) REFERENCES Konaklama(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_odeme_tutar CHECK (tutar > 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE TemizlikKaydi (
@@ -136,5 +150,6 @@ CREATE TABLE IslemLog (
 ) ENGINE=InnoDB;
 
 CREATE INDEX idx_rezervasyon_tarihler ON Rezervasyon (giris_tarihi, cikis_tarihi);
-CREATE INDEX idx_misafir_eposta ON Misafir (eposta);
-CREATE INDEX idx_oda_numarasi ON Oda (oda_numarasi);
+CREATE INDEX idx_rezervasyon_oda_tarih ON Rezervasyon (oda_id, giris_tarihi, cikis_tarihi);
+CREATE INDEX idx_islemlog_tablo_kayit ON IslemLog (tablo_adi, kayit_id);
+CREATE INDEX idx_islemlog_tarih ON IslemLog (islem_tarihi);

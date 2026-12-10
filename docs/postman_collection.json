@@ -1,0 +1,2074 @@
+{
+  "info": {
+    "name": "Otel Rezervasyon Sistemi API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Kimlik Doğrulama",
+      "item": [
+        {
+          "name": "Giriş yap ve JWT al",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/giris",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "giris"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kullanici_adi\": \"admin\",\n  \"sifre\": \"metin\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Misafir kaydı (rol her zaman misafir)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/kayit",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "kayit"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kullanici_adi\": \"ayse.yilmaz\",\n  \"sifre\": \"Sifre1234\",\n  \"ad\": \"metin\",\n  \"soyad\": \"metin\",\n  \"tc_pasaport_no\": \"metin\",\n  \"telefon\": \"+90 555 123 45 67\",\n  \"eposta\": \"metin\",\n  \"dogum_tarihi\": \"1995-04-21\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Giriş yapmış kullanıcının profili",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/profil",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profil"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Kendi şifreni değiştir",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/sifre",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sifre"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mevcut_sifre\": \"metin\",\n  \"yeni_sifre\": \"metin\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ek Hizmetler",
+      "item": [
+        {
+          "name": "Ek hizmetleri listele (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ek-hizmetler/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ek-hizmetler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ek hizmet ekle (yönetici)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ek-hizmetler/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ek-hizmetler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hizmet_adi\": \"Kahvaltı\",\n  \"birim_fiyat\": 250\n}"
+            }
+          }
+        },
+        {
+          "name": "Ek hizmet detayı (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ek-hizmetler/{{hizmet_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ek-hizmetler",
+                "{{hizmet_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ek hizmeti güncelle (yönetici)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ek-hizmetler/{{hizmet_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ek-hizmetler",
+                "{{hizmet_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hizmet_adi\": \"metin\",\n  \"birim_fiyat\": 100\n}"
+            }
+          }
+        },
+        {
+          "name": "Ek hizmeti sil (yönetici)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/ek-hizmetler/{{hizmet_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "ek-hizmetler",
+                "{{hizmet_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Konaklama",
+      "item": [
+        {
+          "name": "Konaklamaları listele (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Konaklama detayı (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/{{konaklama_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Check-out (sp_checkout: konaklamayı kapatır, kalan tutarı tahsil eder)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/{{konaklama_id}}/check-out",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}",
+                "check-out"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"odeme_turu\": \"kart\",\n  \"cikis_yapan_personel_id\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Konaklamaya eklenmiş ek hizmetler (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/{{konaklama_id}}/hizmetler",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}",
+                "hizmetler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Konaklamaya ek hizmet ekle (birim fiyat EkHizmet tablosundan alınır, istemciden alınmaz)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/{{konaklama_id}}/hizmetler",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}",
+                "hizmetler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ek_hizmet_id\": 1,\n  \"adet\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Hizmet kalemini sil (yalnızca devam eden konaklamada)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/{{konaklama_id}}/hizmetler/{{kalem_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}",
+                "hizmetler",
+                "{{kalem_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Konaklamanın ödemeleri (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/{{konaklama_id}}/odemeler",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}",
+                "odemeler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ödeme ekle (check-out sonrası kalan borcu aşamaz; açık konaklamada ön ödeme alınabilir)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/{{konaklama_id}}/odemeler",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}",
+                "odemeler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tutar\": 1500,\n  \"odeme_turu\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Güncel hesap tutarı (sp_tutar_hesapla: oda ücreti + hizmetler)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/{{konaklama_id}}/tutar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}",
+                "tutar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bugün giriş ve çıkış yapacak misafirler (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/bugun",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "bugun"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Check-in (onaylı rezervasyon, giriş tarihi gelmiş, oda boş olmalı)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/check-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "check-in"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervasyon_id\": 198,\n  \"giris_yapan_personel_id\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Konaklama geçmişi (misafir kendisininkini; personel misafir_id vererek görür)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/konaklamalar/gecmis",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "gecmis"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Raporlar",
+      "item": [
+        {
+          "name": "İşlem günlüğü (yönetici, IslemLog)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/loglar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "loglar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Aylık doluluk ve gelir raporu (yönetici, sp_aylik_rapor)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/raporlar/aylik",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "raporlar",
+                "aylik"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Misafirler",
+      "item": [
+        {
+          "name": "Misafirleri listele (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/misafirler/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "misafirler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Misafir ekle (personel; hesapsız misafir kaydı)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/misafirler/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "misafirler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"metin\",\n  \"soyad\": \"metin\",\n  \"tc_pasaport_no\": \"metin\",\n  \"telefon\": \"+90 555 123 45 67\",\n  \"eposta\": \"metin\",\n  \"dogum_tarihi\": \"1990-01-31\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Misafir detayı (personel; misafir yalnızca kendi kaydını görür)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/misafirler/{{misafir_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "misafirler",
+                "{{misafir_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Misafiri güncelle (personel; gönderilmeyen alanlar korunur)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/misafirler/{{misafir_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "misafirler",
+                "{{misafir_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"metin\",\n  \"soyad\": \"metin\",\n  \"tc_pasaport_no\": \"metin\",\n  \"telefon\": \"metin\",\n  \"eposta\": \"metin\",\n  \"dogum_tarihi\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Misafiri sil (yönetici)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/misafirler/{{misafir_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "misafirler",
+                "{{misafir_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Oda Tipleri",
+      "item": [
+        {
+          "name": "Oda tiplerini listele (herkese açık)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/oda-tipleri/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "oda-tipleri"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Oda tipi ekle (yönetici)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/oda-tipleri/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "oda-tipleri"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tip_adi\": \"deluxe\",\n  \"kapasite\": 3,\n  \"aciklama\": \"metin\",\n  \"temel_fiyat\": 2500\n}"
+            }
+          }
+        },
+        {
+          "name": "Oda tipi detayı (herkese açık)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/oda-tipleri/{{oda_tipi_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "oda-tipleri",
+                "{{oda_tipi_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Oda tipini güncelle (yönetici; gönderilmeyen alanlar korunur)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/oda-tipleri/{{oda_tipi_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "oda-tipleri",
+                "{{oda_tipi_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tip_adi\": \"metin\",\n  \"kapasite\": 1,\n  \"aciklama\": \"metin\",\n  \"temel_fiyat\": 100\n}"
+            }
+          }
+        },
+        {
+          "name": "Oda tipini sil (yönetici)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/oda-tipleri/{{oda_tipi_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "oda-tipleri",
+                "{{oda_tipi_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Odalar",
+      "item": [
+        {
+          "name": "Odaları listele (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/odalar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "odalar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Oda ekle (yönetici)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/odalar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "odalar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oda_numarasi\": \"305\",\n  \"kat\": 3,\n  \"oda_tipi_id\": 1,\n  \"durum\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Oda detayı (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/odalar/{{oda_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "odalar",
+                "{{oda_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Odayı güncelle (yönetici; gönderilmeyen alanlar korunur)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/odalar/{{oda_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "odalar",
+                "{{oda_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oda_numarasi\": \"metin\",\n  \"kat\": 1,\n  \"oda_tipi_id\": 1,\n  \"durum\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Odayı sil (yönetici)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/odalar/{{oda_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "odalar",
+                "{{oda_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Oda durumunu değiştir (personel)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/odalar/{{oda_id}}/durum",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "odalar",
+                "{{oda_id}}",
+                "durum"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durum\": \"metin\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Personel",
+      "item": [
+        {
+          "name": "Personeli listele (yönetici)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/personel/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "personel"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Personel ekle (yönetici)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/personel/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "personel"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"metin\",\n  \"soyad\": \"metin\",\n  \"gorev\": \"metin\",\n  \"ise_giris_tarihi\": \"2025-03-01\",\n  \"kullanici_adi\": \"metin\",\n  \"sifre\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Personel detayı (yönetici)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/personel/{{personel_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "personel",
+                "{{personel_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Personeli güncelle (yönetici)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/personel/{{personel_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "personel",
+                "{{personel_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"metin\",\n  \"soyad\": \"metin\",\n  \"gorev\": \"metin\",\n  \"ise_giris_tarihi\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Personeli sil (yönetici; kendinizi silemezsiniz)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/personel/{{personel_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "personel",
+                "{{personel_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rezervasyonlar",
+      "item": [
+        {
+          "name": "Rezervasyonları listele (personel hepsini, misafir yalnızca kendisininkileri görür)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/rezervasyonlar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "rezervasyonlar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rezervasyon oluştur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/rezervasyonlar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "rezervasyonlar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"misafir_id\": 1,\n  \"oda_id\": 3,\n  \"giris_tarihi\": \"2026-12-20\",\n  \"cikis_tarihi\": \"2026-12-23\",\n  \"kisi_sayisi\": 2,\n  \"durum\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Rezervasyon detayı (misafir yalnızca kendisininkini görür)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/rezervasyonlar/{{rezervasyon_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "rezervasyonlar",
+                "{{rezervasyon_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rezervasyonu güncelle (personel; gönderilmeyen alanlar korunur)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/rezervasyonlar/{{rezervasyon_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "rezervasyonlar",
+                "{{rezervasyon_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"misafir_id\": 1,\n  \"oda_id\": 1,\n  \"giris_tarihi\": \"metin\",\n  \"cikis_tarihi\": \"metin\",\n  \"kisi_sayisi\": 1,\n  \"durum\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Rezervasyonu sil (yönetici)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/rezervasyonlar/{{rezervasyon_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "rezervasyonlar",
+                "{{rezervasyon_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rezervasyon durumunu değiştir",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/rezervasyonlar/{{rezervasyon_id}}/durum",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "rezervasyonlar",
+                "{{rezervasyon_id}}",
+                "durum"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durum\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Tarih aralığında müsait odalar (herkese açık, sp_musait_odalar)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/rezervasyonlar/musait-odalar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "rezervasyonlar",
+                "musait-odalar"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sezon Fiyatları",
+      "item": [
+        {
+          "name": "Sezon fiyatlarını listele (giriş yapmış herkes)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/sezon-fiyatlari/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sezon-fiyatlari"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sezon fiyatı ekle (yönetici; aynı oda tipinde tarih aralıkları çakışamaz)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/sezon-fiyatlari/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sezon-fiyatlari"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oda_tipi_id\": 1,\n  \"baslangic_tarihi\": \"2027-06-01\",\n  \"bitis_tarihi\": \"2027-08-31\",\n  \"gecelik_fiyat\": 2200\n}"
+            }
+          }
+        },
+        {
+          "name": "Sezon fiyatı detayı",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/sezon-fiyatlari/{{sezon_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sezon-fiyatlari",
+                "{{sezon_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sezon fiyatını güncelle (yönetici)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/sezon-fiyatlari/{{sezon_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sezon-fiyatlari",
+                "{{sezon_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oda_tipi_id\": 1,\n  \"baslangic_tarihi\": \"metin\",\n  \"bitis_tarihi\": \"metin\",\n  \"gecelik_fiyat\": 100\n}"
+            }
+          }
+        },
+        {
+          "name": "Sezon fiyatını sil (yönetici)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/sezon-fiyatlari/{{sezon_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sezon-fiyatlari",
+                "{{sezon_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Temizlik",
+      "item": [
+        {
+          "name": "Temizlik kayıtlarını listele (personel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/temizlik/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "temizlik"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Temizlik kaydı ekle: 'temizlendi' kaydı 'temizlikte' odayı otomatik 'boş' yapar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/temizlik/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "temizlik"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oda_id\": 10,\n  \"personel_id\": 4,\n  \"durum\": \"metin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Temizlik kaydının durumunu güncelle (örn",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/temizlik/{{kayit_id}}/durum",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "temizlik",
+                "{{kayit_id}}",
+                "durum"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durum\": \"metin\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,14 @@
-import mysql.connector
+from datetime import date
 from werkzeug.security import generate_password_hash
 from app.database import get_db_connection
+from app.entities.base_entity import json_uyumlu
+from app.http_utils import metin, tarih, secenek, kullanici_adi_dogrula, sifre_dogrula
+from app.security.decorators import YONETICI
 from app.security.exceptions import AppError
+
+GOREVLER = ("resepsiyon", "kat görevlisi", "yönetici")
+# Sisteme giriş hesabı (Kullanici.rol enum'u) yalnızca bu görevler için açılabilir
+HESAPLI_GOREVLER = ("resepsiyon", "yönetici")
 
 
 class PersonelService:
@@ -15,11 +22,7 @@ class PersonelService:
                 LEFT JOIN Kullanici k ON k.personel_id = p.id
                 ORDER BY p.id
             """)
-            satirlar = cursor.fetchall()
-            for s in satirlar:
-                if s.get('ise_giris_tarihi'):
-                    s['ise_giris_tarihi'] = str(s['ise_giris_tarihi'])
-            return satirlar
+            return [{a: json_uyumlu(v) for a, v in s.items()} for s in cursor.fetchall()]
         finally:
             cursor.close()
             conn.close()
@@ -32,77 +35,117 @@ class PersonelService:
             p = cursor.fetchone()
             if not p:
                 raise AppError("Personel bulunamadı.", 404)
-            p['ise_giris_tarihi'] = str(p['ise_giris_tarihi'])
-            return p
+            return {a: json_uyumlu(v) for a, v in p.items()}
         finally:
             cursor.close()
             conn.close()
+
+    @staticmethod
+    def _ise_giris(deger):
+        t = tarih(deger, "ise_giris_tarihi")
+        if t.year < 1950 or t > date.today():
+            raise AppError("'ise_giris_tarihi' geçerli bir geçmiş/bugünkü tarih olmalıdır.", 400)
+        return t
 
     def ekle(self, veri):
-        if not veri:
-            raise AppError("İstek gövdesi boş olamaz.", 400)
-        for alan in ['ad', 'soyad', 'gorev', 'ise_giris_tarihi']:
-            if not veri.get(alan):
+        for alan in ("ad", "soyad", "gorev", "ise_giris_tarihi"):
+            if veri.get(alan) is None:
                 raise AppError(f"'{alan}' alanı zorunludur.", 400)
+        ad = metin(veri["ad"], "ad", 50)
+        soyad = metin(veri["soyad"], "soyad", 50)
+        gorev = secenek(veri["gorev"], "gorev", GOREVLER)
+        ise_giris = self._ise_giris(veri["ise_giris_tarihi"])
 
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
-        try:
-            conn.start_transaction()
-            cursor.execute(
-                "INSERT INTO Personel (ad, soyad, gorev, ise_giris_tarihi) VALUES (%s, %s, %s, %s)",
-                (veri['ad'], veri['soyad'], veri['gorev'], veri['ise_giris_tarihi'])
-            )
-            personel_id = cursor.lastrowid
+        hesap = None
+        if veri.get("kullanici_adi") or veri.get("sifre"):
+            if gorev not in HESAPLI_GOREVLER:
+                raise AppError("'kat görevlisi' için sisteme giriş hesabı açılamaz.", 400)
+            if not (veri.get("kullanici_adi") and veri.get("sifre")):
+                raise AppError("Hesap açmak için 'kullanici_adi' ve 'sifre' birlikte gönderilmelidir.", 400)
+            hesap = (kullanici_adi_dogrula(veri["kullanici_adi"]),
+                     generate_password_hash(sifre_dogrula(veri["sifre"])))
 
-            # Eğer kullanici_adi ve sifre gönderildiyse sisteme giriş hesabı da açılır
-            if veri.get('kullanici_adi') and veri.get('sifre') and veri['gorev'] in ('resepsiyon', 'yönetici'):
-                cursor.execute(
-                    "INSERT INTO Kullanici (kullanici_adi, sifre_hash, rol, personel_id) VALUES (%s, %s, %s, %s)",
-                    (veri['kullanici_adi'], generate_password_hash(veri['sifre']), veri['gorev'], personel_id)
-                )
-            conn.commit()
-            return {"mesaj": "Personel eklendi", "id": personel_id}
-        except mysql.connector.Error as err:
-            conn.rollback()
-            if err.errno == 1062:
-                raise AppError("Bu kullanıcı adı zaten mevcut.", 409)
-            raise AppError(err.msg, 400)
-        finally:
-            cursor.close()
-            conn.close()
-
-    def guncelle(self, personel_id, veri):
-        if not veri:
-            raise AppError("İstek gövdesi boş olamaz.", 400)
         conn = get_db_connection()
         cursor = conn.cursor()
         try:
             cursor.execute(
-                "UPDATE Personel SET ad = %s, soyad = %s, gorev = %s, ise_giris_tarihi = %s WHERE id = %s",
-                (veri['ad'], veri['soyad'], veri['gorev'], veri['ise_giris_tarihi'], personel_id)
-            )
+                "INSERT INTO Personel (ad, soyad, gorev, ise_giris_tarihi) VALUES (%s, %s, %s, %s)",
+                (ad, soyad, gorev, ise_giris))
+            personel_id = cursor.lastrowid
+            if hesap:
+                cursor.execute(
+                    "INSERT INTO Kullanici (kullanici_adi, sifre_hash, rol, personel_id) VALUES (%s, %s, %s, %s)",
+                    (hesap[0], hesap[1], gorev, personel_id))
             conn.commit()
-            if cursor.rowcount == 0:
-                raise AppError("Personel bulunamadı.", 404)
-            return {"mesaj": "Personel güncellendi"}
-        except mysql.connector.Error as err:
-            raise AppError(err.msg, 400)
+            return {"mesaj": "Personel eklendi", "id": personel_id}
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             cursor.close()
             conn.close()
 
-    def sil(self, personel_id):
+    def guncelle(self, personel_id, veri, kullanici):
+        """Kısmi güncelleme. Görev değişirse bağlı giriş hesabının rolü de güncellenir
+        (kat görevlisine dönüşürse hesap kaldırılır) — böylece eski yetkiler kalmaz."""
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        try:
+            cursor.execute("SELECT * FROM Personel WHERE id = %s FOR UPDATE", (personel_id,))
+            mevcut = cursor.fetchone()
+            if not mevcut:
+                raise AppError("Personel bulunamadı.", 404)
+
+            def al(alan):
+                deger = veri.get(alan)
+                return mevcut[alan] if deger is None else deger
+
+            ad = metin(al("ad"), "ad", 50)
+            soyad = metin(al("soyad"), "soyad", 50)
+            gorev = secenek(al("gorev"), "gorev", GOREVLER)
+            ise_giris = self._ise_giris(al("ise_giris_tarihi"))
+
+            mesaj = "Personel güncellendi"
+            if gorev != mevcut["gorev"]:
+                if kullanici.get("personel_id") == personel_id and gorev != YONETICI:
+                    raise AppError("Kendi yönetici yetkinizi kaldıramazsınız.", 409)
+                cursor.execute("SELECT id FROM Kullanici WHERE personel_id = %s", (personel_id,))
+                hesap = cursor.fetchone()
+                if hesap:
+                    if gorev in HESAPLI_GOREVLER:
+                        cursor.execute("UPDATE Kullanici SET rol = %s WHERE id = %s", (gorev, hesap["id"]))
+                        mesaj += "; giriş hesabının rolü de güncellendi"
+                    else:
+                        cursor.execute("DELETE FROM Kullanici WHERE id = %s", (hesap["id"],))
+                        mesaj += "; giriş hesabı kaldırıldı (kat görevlisinin sisteme girişi yoktur)"
+
+            cursor.execute(
+                "UPDATE Personel SET ad = %s, soyad = %s, gorev = %s, ise_giris_tarihi = %s WHERE id = %s",
+                (ad, soyad, gorev, ise_giris, personel_id))
+            conn.commit()
+            return {"mesaj": mesaj}
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            cursor.close()
+            conn.close()
+
+    def sil(self, personel_id, kullanici):
+        if kullanici.get("personel_id") == personel_id:
+            raise AppError("Kendi personel kaydınızı silemezsiniz.", 409)
         conn = get_db_connection()
         cursor = conn.cursor()
         try:
             cursor.execute("DELETE FROM Personel WHERE id = %s", (personel_id,))
+            silinen = cursor.rowcount
             conn.commit()
-            if cursor.rowcount == 0:
+            if silinen == 0:
                 raise AppError("Personel bulunamadı.", 404)
-            return {"mesaj": "Personel silindi"}
-        except mysql.connector.Error as err:
-            raise AppError(f"Personel silinemedi (bağlı kayıtlar olabilir): {err.msg}", 409)
+            return {"mesaj": "Personel silindi (varsa giriş hesabı da kaldırıldı)"}
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             cursor.close()
             conn.close()
