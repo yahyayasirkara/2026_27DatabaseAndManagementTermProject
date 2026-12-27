@@ -49,6 +49,8 @@ Bu bölüm, ekibin iş bölümü beyanı ve Git commit geçmişi esas alınarak 
 - Güvenlik: JWT rol yetkilendirmesi ve özel hata sınıfları (`app/security/`)
 - Çalıştırma dosyası (`run.py`)
 
+### proje video ödevi : https://youtu.be/eI3jxc_EfWs
+
 **Arayüz ve dokümantasyon**
 - Web arayüzü (`frontend/`: `index.html`, `app.js`, `style.css`)
 - `docs/postman_collection.json`, teknik rapor (`docs/`), `DEGISIKLIKLER.md`
