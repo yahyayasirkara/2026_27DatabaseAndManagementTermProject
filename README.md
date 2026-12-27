@@ -2,7 +2,7 @@
 
 Veri Tabanı Yönetim Sistemleri dersi 2026-2027 dönem projesi.
 
-Bir otel işletmesinin rezervasyon, konaklama (check-in/out), ödeme, ek hizmet, temizlik ve personel süreçlerini yöneten; Flask (Python) REST API'si ve MySQL veri tabanından oluşan bir otomasyon sistemidir.
+Bir otel işletmesinin rezervasyon, konaklama (check-in/out), ödeme, ek hizmet, temizlik ve personel süreçlerini yöneten; Flask (Python) REST API'si ve MySQL veri tabanı ile basit bir web arayüzünden oluşan bir otomasyon sistemidir.
 
 ## Grup Üyeleri
 
@@ -10,6 +10,59 @@ Bir otel işletmesinin rezervasyon, konaklama (check-in/out), ödeme, ek hizmet,
 |---|---|
 | Yahya Yasir Kara | 455092 |
 | Abdulellah Abdulhakeem | 450744 |
+
+## Ekip Katkıları
+
+Bu bölüm, ekibin iş bölümü beyanı ve Git commit geçmişi esas alınarak hazırlanmıştır. Bir dosyada iki üyenin de emeği varsa "ortak" bölümünde ayrıca belirtilmiştir.
+
+### Yahya Yasir Kara (455092)
+
+**Veri tabanı**
+- `database/schema.sql`: 13 tablonun, anahtarların ve ilişkilerin ilk tasarımı
+- `database/triggers.sql`: çakışma kontrolü, check-in/check-out, temizlik, sezon fiyatı ve log trigger'larının temel sürümü
+- `database/procedures.sql`: `sp_musait_odalar`, `sp_tutar_hesapla`, `sp_aylik_rapor`, `sp_checkout`
+- `database/views.sql`: `vw_bugun_giris_cikis`, `vw_oda_durum_ozeti`
+- `database/seed_data.sql`: demo verileri
+- `odev_chen.png`: Chen notasyonlu ER diyagramı
+
+**Backend**
+- Entity katmanının tamamı (`app/entities/`, ortak `base_entity.py` dahil)
+- Controller katmanı (`app/controllers/`): kimlik doğrulama, misafir, oda, oda tipi, rezervasyon, konaklama, ek hizmet, sezon fiyatı, personel, temizlik ve rapor uç noktaları
+- Servisler: `konaklama_service.py`, `ek_hizmet_service.py`, `misafir_service.py`, `oda_service.py`
+- Uygulama kurulumu ve ortak altyapı: `app/__init__.py`, `config.py`, `database.py`, `extensions.py`, `errors.py` (veri tabanı hata çevirisi), `http_utils.py` (istek doğrulama)
+
+**Test ve araçlar**
+- Backend testlerinin tamamı (`backend/tests/`, 48 test): yetki ve hata yönetimi, doğrulama ve entity, iş kuralları
+- Postman koleksiyonu üretici betiği (`tools/postman_uret.py`)
+
+### Abdulellah Abdulhakeem (450744)
+
+**Veri tabanı**
+- Veri tabanının v2 güncellemesi: CHECK kısıtları, yeni indeksler, yeniden çalıştırılabilir şema
+- Trigger düzeltmeleri ve eklemeleri (temizlik, sezon fiyatı, log trigger'ları, hata 1442 riskinin giderilmesi)
+- `database/migration_v2.sql`: mevcut veri tabanını veri silmeden yükseltme
+- Seed verisinde güncellemeler
+
+**Backend**
+- Repository katmanı (`app/repositories/`): misafir, oda, oda tipi, rezervasyon
+- Servisler: `auth_service.py`, `rezervasyon_service.py`, `odeme_service.py`, `personel_service.py`, `sezon_fiyati_service.py`, `oda_tipi_service.py`, `temizlik_service.py`, `rapor_service.py`
+- Güvenlik: JWT rol yetkilendirmesi ve özel hata sınıfları (`app/security/`)
+- Çalıştırma dosyası (`run.py`)
+
+**Arayüz ve dokümantasyon**
+- Web arayüzü (`frontend/`: `index.html`, `app.js`, `style.css`)
+- `docs/postman_collection.json`, teknik rapor (`docs/`), `DEGISIKLIKLER.md`
+- Proje yapılandırması: `requirements.txt`, `.env.example`, `.gitignore`
+- `Ara_Kontrol_1.svg` ER diyagramının depoya eklenmesi
+
+### Ortak çalışılan bölümler
+
+| Bölüm | Yahya Yasir Kara | Abdulellah Abdulhakeem |
+|---|---|---|
+| Şema ve trigger'lar | İlk tasarım ve yazım | v2 güncellemeleri ve düzeltmeler |
+| Konaklama ve ek hizmet servisleri | Güncelleme ve tamamlama | İlk sürüm |
+| Controller'lar | Büyük bölümünün yazımı | Bazı ilk CRUD sürümleri |
+| Repository'ler | Hata düzeltmeleri | CRUD işlemlerinin yazımı |
 
 ## Teknolojiler
 
@@ -19,6 +72,7 @@ Bir otel işletmesinin rezervasyon, konaklama (check-in/out), ödeme, ek hizmet,
 | Veri Tabanı | MySQL 8.0.16+ (CHECK kısıtları için) |
 | Bağlantı | mysql-connector-python |
 | Kimlik Doğrulama | JWT (Flask-JWT-Extended), rol bazlı yetkilendirme |
+| Arayüz | HTML, CSS, JavaScript |
 | Dokümantasyon | Swagger UI (`/apidocs/`) ve Postman koleksiyonu (`docs/postman_collection.json`) |
 
 ## Mimari
@@ -28,6 +82,16 @@ controller (HTTP, yetki, Swagger)  ->  service (iş kuralları, doğrulama)  -> 
 ```
 
 İş kurallarının kritik kısmı veri tabanında da zorlanır (trigger/CHECK), böylece API dışından gelen yazmalar da korunur.
+
+## Proje yapısı
+
+```
+backend/app/    controllers, services, repositories, entities, security
+backend/tests/  otomatik testler
+database/       schema, triggers, procedures, views, seed_data, migration_v2
+frontend/       web arayüzü
+docs/           Postman koleksiyonu ve teknik rapor
+```
 
 ## Kurulum
 
@@ -48,7 +112,7 @@ controller (HTTP, yetki, Swagger)  ->  service (iş kuralları, doğrulama)  -> 
    cp .env.example .env                                 # değerleri doldurun (JWT_SECRET_KEY zorunlu önerilir)
    python backend/run.py
    ```
-   API: `http://127.0.0.1:5000` · Swagger: `http://127.0.0.1:5000/apidocs/`
+   API: `http://127.0.0.1:5000` · Arayüz: `http://127.0.0.1:5000/arayuz/` · Swagger: `http://127.0.0.1:5000/apidocs/`
 
 3. **Testler** (MySQL gerekmez):
    ```bash
@@ -104,7 +168,6 @@ Postman koleksiyonunu yeniden üretmek için: `cd backend && python tools/postma
 
 - Giriş kilidi süreç içi bellekte tutulur; birden çok sunucu/işlem çalıştırılırsa ortak bir depo (Redis vb.) gerekir.
 - Her istek yeni bir MySQL bağlantısı açar (bağlantı havuzu yok); `@app_user` oturum değişkeni log için bu nedenle güvenle kullanılabilir. Havuz eklenirse oturum sıfırlaması düşünülmelidir.
-- Frontend bu depoda yoktur; yalnızca REST API vardır.
 
 ## Lisans
 
